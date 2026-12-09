@@ -61,11 +61,14 @@ MODES = {
 
 
 def get_api_key() -> str:
+    typed_key = st.session_state.get("groq_api_key_input", "").strip()
+    if typed_key:
+        return typed_key
     if "GROQ_API_KEY" in st.secrets and st.secrets["GROQ_API_KEY"]:
         return st.secrets["GROQ_API_KEY"]
     if os.environ.get("GROQ_API_KEY"):
         return os.environ["GROQ_API_KEY"]
-    return st.session_state.get("sidebar_groq_key", "").strip()
+    return ""
 
 
 def extract_pdf_text(uploaded_file) -> str:
@@ -117,17 +120,20 @@ def main() -> None:
     st.caption("Turn lecture notes, PDFs, or assignment prompts into Cornell notes, quizzes, outlines, and viva prep.")
 
     with st.sidebar:
-        st.header("Settings")
-        has_env_secret = bool(st.secrets.get("GROQ_API_KEY") if "GROQ_API_KEY" in st.secrets else os.environ.get("GROQ_API_KEY"))
-        if not has_env_secret:
-            st.text_input(
-                "Groq API Key",
-                type="password",
-                key="sidebar_groq_key",
-                help="Or set GROQ_API_KEY in .streamlit/secrets.toml or Streamlit Cloud Secrets.",
-            )
+        st.header("API & Model Settings")
+        st.text_input(
+            "Enter Groq API Key",
+            type="password",
+            key="groq_api_key_input",
+            placeholder="gsk_...",
+            help="Paste your Groq API key here. Falls back to st.secrets or GROQ_API_KEY if left blank.",
+        )
+
+        active_key = get_api_key()
+        if active_key:
+            st.caption("API key ready for requests.")
         else:
-            st.success("Groq API key loaded from secrets/environment.")
+            st.caption("No API key entered yet.")
 
         selected_preset = st.selectbox("Groq Model", DEFAULT_MODELS, index=0)
         custom_model = st.text_input(
@@ -189,7 +195,7 @@ def main() -> None:
         if run_btn:
             api_key = get_api_key()
             if not api_key:
-                st.error("Please enter your Groq API key in the sidebar or configure `GROQ_API_KEY` in secrets.")
+                st.error("Please enter your Groq API key in the sidebar box first.")
             elif not st.session_state.study_text.strip():
                 st.warning("Please enter or upload some study text first.")
             else:
@@ -216,7 +222,7 @@ def main() -> None:
                 mime="text/markdown",
             )
         else:
-            st.info("Select a sample or paste your material on the left, then click **Generate Study Pack**.")
+            st.info("Enter your Groq API key in the sidebar, select a sample or paste your material, and click **Generate Study Pack**.")
 
 
 if __name__ == "__main__":
